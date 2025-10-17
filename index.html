@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Inventory</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h1>🛍 Product Inventory</h1>
+
+  <section class="form-section">
+    <h2>Add Product</h2>
+    <input id="name" placeholder="Name" />
+    <input id="price" type="number" placeholder="Price" />
+    <label><input id="inStock" type="checkbox" checked /> In Stock</label>
+    <button id="addBtn">Add</button>
+  </section>
+
+  <section class="products-section">
+    <h2>All Products</h2>
+    <table id="productsTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Price (₹)</th>
+          <th>In Stock</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <script>
+    const API_URL = "/products";
+
+    async function loadProducts() {
+      const res = await fetch(API_URL);
+      const products = await res.json();
+      const tbody = document.querySelector("#productsTable tbody");
+      tbody.innerHTML = "";
+      products.forEach(p => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${p.id}</td>
+          <td>${p.name}</td>
+          <td>${p.price}</td>
+          <td>${p.inStock ? "✅" : "❌"}</td>
+          <td><button onclick="deleteProduct(${p.id})">Delete</button></td>
+        `;
+        tbody.appendChild(row);
+      });
+    }
+
+    async function addProduct() {
+      const name = document.getElementById("name").value.trim();
+      const price = parseFloat(document.getElementById("price").value);
+      const inStock = document.getElementById("inStock").checked;
+
+      if (!name || isNaN(price)) {
+        alert("Please enter valid name and price.");
+        return;
+      }
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, price, inStock })
+      });
+
+      if (res.ok) {
+        document.getElementById("name").value = "";
+        document.getElementById("price").value = "";
+        document.getElementById("inStock").checked = true;
+        loadProducts();
+      } else {
+        alert("Error adding product.");
+      }
+    }
+
+    async function deleteProduct(id) {
+      if (!confirm("Delete this product?")) return;
+      const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+      if (res.ok) loadProducts();
+    }
+
+    document.getElementById("addBtn").addEventListener("click", addProduct);
+    loadProducts();
+  </script>
+</body>
+</html>
